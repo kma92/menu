@@ -6,8 +6,8 @@ function nz(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652]/g,"")
 function waNum(n){var d=String(n).replace(/\D/g,"");if(d.indexOf("00")===0)d=d.slice(2);else if(d.charAt(0)==="0")d="964"+d.slice(1);return d}
 async function loadDir(){
   try{
-    var a=await sb.from("listings").select("*").order("name");
-    var b=await sb.from("restaurants").select("id,name,slug,color").order("name");
+    var a=await sb.from("listings").select("*").eq("approved",true).order("name");
+    var b=await sb.from("restaurants").select("id,name,slug,color").eq("approved",true).order("name");
     if(a.error)throw a.error;
     var rows=(a.data||[]).map(function(x){
       var ok=x.available!==false;
