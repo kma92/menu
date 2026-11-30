@@ -149,10 +149,3 @@ function drawRestMap(){
   if(typeof L==="undefined"){el.innerHTML='<p class="err" style="padding:12px">'+NOLIB+'</p>';return}
   D.rmap=L.map(el).setView([C.rest.lat,C.rest.lng],16);baseTiles().addTo(D.rmap);L.marker([C.rest.lat,C.rest.lng]).addTo(D.rmap);
 }
-
-var _render4=render;
-render=function(){_render4();ensureRestLoc();drawDirMap();drawMinis();drawRestMap();};
-document.addEventListener("click",function(e){
-  var a=e.target.closest("a[data-fc]");if(a){e.preventDefault();focusCard(a.dataset.fc);return}
-  var t=e.target.closest("button");if(!t)return;
-  if(t.dataset.dmap){D.showMap=!D.showMap;render();return}
