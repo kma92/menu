@@ -1,13 +1,20 @@
-/* ---------- دليل الخدمات (الصفحة العامة) + الخرائط ---------- */
-var D={rows:[],type:"all",q:"",only:false,loaded:false,err:"",showMap:false,map:null,open:{},minis:[],rmap:null};
+D={rows:[],type:"all",q:"",only:false,loaded:false,err:"",showMap:false,map:null,open:{},minis:[],rmap:null};
 var DT={all:"الكل",restaurant:"مطاعم",hotel:"فنادق",pharmacy:"صيدليات",transport:"نقل",delivery:"توصيل"};
 var DM="color:var(--mut);font-size:.88rem";
 function nz(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
 function hasLoc(x){return x&&x.lat!=null&&x.lng!=null}
-function dirUrl(x){return "https://www.google.com/maps/dir/?api=1&destination="+x.lat+","+x.lng}
+
+/* روابط الخرائط المتعددة: جوجل، ويز، وتطبيق الخرائط الافتراضي للهاتف */
+function dirUrl(x){return "https://google.com"+x.lat+","+x.lng}
+function wazeUrl(x){return "https://waze.com"+x.lat+","+x.lng+"&navigate=yes"}
+function sysMapUrl(x){
+  var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  return isIOS?"maps://?daddr="+x.lat+","+x.lng:"geo:"+x.lat+","+x.lng+"?q="+x.lat+","+x.lng+"("+encodeURIComponent(x.name||"الموقع")+")";
+}
+
 function waNum(n){var d=String(n).replace(/\D/g,"");if(d.indexOf("00")===0)d=d.slice(2);else if(d.charAt(0)==="0")d="964"+d.slice(1);return d}
 function baseTiles(onErr){
-  var tl=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  var tl=L.tileLayer("https://openstreetmap.org{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
   if(onErr)tl.on("tileerror",onErr);
   return tl;
 }
@@ -41,20 +48,23 @@ function dirList(){
   if(!r.length)return '<p class="mt">لا توجد نتائج. جرّب كلمة أخرى مثل: الكرادة، فندق، صيدليات.</p>';
   return r.map(function(x){
     var place=[DT[x.type],x.city,x.area].filter(Boolean).join(" | ");
-    var btn="display:inline-block;text-decoration:none;padding:9px 16px;margin:8px 8px 0 0";
+    var btn="display:inline-block;text-decoration:none;padding:9px 14px;margin:8px 6px 0 0";
+    var mapBtn=btn+";border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;font-weight:700;font-size:.9rem";
     var acts="";
     if(x.slug)acts+='<a class="pri" style="'+btn+'" href="?r='+encodeURIComponent(x.slug)+'">افتح المنيو</a>';
     if(x.phone)acts+='<a class="pri" style="'+btn+'" href="tel:'+esc(String(x.phone).replace(/[^\d+]/g,""))+'">اتصال</a>';
-    if(x.wa)acts+='<a class="pri" style="'+btn+'" href="https://wa.me/'+waNum(x.wa)+'">واتساب</a>';
+    if(x.wa)acts+='<a class="pri" style="'+btn+'" href="https://wa.me+'">واتساب</a>';
     if(hasLoc(x)){
-      acts+='<a style="'+btn+';border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;font-weight:700" href="'+dirUrl(x)+'" target="_blank" rel="noopener">🧭 الاتجاهات</a>';
-      acts+='<button class="sm" style="margin:8px 8px 0 0;height:40px" data-pm="'+x.k+'">'+(D.open[x.k]?'إخفاء الخريطة':'🗺️ الموقع')+'</button>';
+      acts+='<a style="'+mapBtn+'" href="'+dirUrl(x)+'" target="_blank" rel="noopener">🧭 جوجل</a>';
+      acts+='<a style="'+mapBtn+'" href="'+wazeUrl(x)+'" target="_blank" rel="noopener">🚗 ويز</a>';
+      acts+='<a style="'+mapBtn+'" href="'+sysMapUrl(x)+'">📍 تطبيق الخرائط</a>';
+      acts+='<button class="sm" style="margin:8px 6px 0 0;height:40px" data-pm="'+x.k+'">'+(D.open[x.k]?'إخفاء الخريطة':'🗺️ معاينة')+'</button>';
     }
     return '<div class="card" id="c-'+x.k+'"><div class="row" style="border:0;padding:0"><strong>'+esc(x.name)+'</strong><span class="'+(x.ok?'okm':'err')+'" style="margin:0">'+esc(x.status)+'</span></div>'
       +'<div style="'+DM+'">'+esc(place)+'</div>'
       +x.lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join("")
       +(x.upd?'<div style="'+DM+';margin-top:6px">آخر تحديث: '+fmtT(x.upd)+'</div>':'')
-      +acts
+      +'<div style="display:flex;flex-wrap:wrap;align-items:center">'+acts+'</div>'
       +(D.open[x.k]&&hasLoc(x)?'<div id="pm-'+x.k+'" style="height:200px;border-radius:12px;margin-top:10px;position:relative;z-index:0"></div>':'')
       +'</div>';
   }).join("");
@@ -87,7 +97,13 @@ function drawDirMap(){
   rows.forEach(function(x){
     if(!hasLoc(x))return;
     pts.push([x.lat,x.lng]);
-    L.marker([x.lat,x.lng]).addTo(D.map).bindPopup("<strong>"+esc(x.name)+"</strong><br>"+esc(x.status)+'<br><a href="'+dirUrl(x)+'" target="_blank" rel="noopener">🧭 الاتجاهات</a> | <a href="#" data-fc="'+x.k+'">عرض البطاقة ↓</a>');
+    L.marker([x.lat,x.lng]).addTo(D.map).bindPopup(
+      "<strong>"+esc(x.name)+"</strong><br>"+esc(x.status)+
+      '<br><a href="'+dirUrl(x)+'" target="_blank" rel="noopener">🧭 جوجل</a> | '+
+      '<a href="'+wazeUrl(x)+'" target="_blank" rel="noopener">🚗 ويز</a> | '+
+      '<a href="'+sysMapUrl(x)+'">📍 خرائط الجهاز</a>'+
+      '<br><a href="#" data-fc="'+x.k+'">عرض البطاقة ↓</a>'
+    );
   });
   if(n)n.textContent=pts.length?pts.length+" من "+rows.length+" نتيجة لها موقع على الخريطة. اضغط على الدبوس لرؤية التفاصيل والاتجاهات.":"لا توجد مواقع محددة على الخريطة لهذه النتائج بعد (يحدد صاحب المشروع موقعه من لوحته).";
   if(pts.length===1)D.map.setView(pts[0],15);else if(pts.length>1)D.map.fitBounds(pts,{padding:[30,30]});
@@ -108,7 +124,13 @@ var _ch4=customerHTML;
 customerHTML=function(){
   var h=_ch4();
   if(slug&&C.loaded&&C.rest&&!C.done&&hasLoc(C.rest)){
-    var card='<div class="card"><strong>📍 موقعنا</strong><div id="rmap" style="height:200px;border-radius:12px;margin:8px 0;position:relative;z-index:0"></div><a style="display:inline-block;text-decoration:none;padding:9px 16px;border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;font-weight:700" href="'+dirUrl(C.rest)+'" target="_blank" rel="noopener">🧭 الاتجاهات إلى المطعم</a></div>';
+    var mBtn="display:inline-block;text-decoration:none;padding:9px 14px;margin:6px 6px 0 0;border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;font-weight:700;font-size:.9rem";
+    var card='<div class="card"><strong>📍 موقعنا</strong><div id="rmap" style="height:200px;border-radius:12px;margin:8px 0;position:relative;z-index:0"></div>'
+      +'<div style="display:flex;flex-wrap:wrap">'
+      +'<a style="'+mBtn+'" href="'+dirUrl(C.rest)+'" target="_blank" rel="noopener">🧭 جوجل</a>'
+      +'<a style="'+mBtn+'" href="'+wazeUrl(C.rest)+'" target="_blank" rel="noopener">🚗 ويز</a>'
+      +'<a style="'+mBtn+'" href="'+sysMapUrl(C.rest)+'">📍 تطبيق الخرائط</a>'
+      +'</div></div>';
     var i=h.indexOf('<div class="dock">');
     h=i>-1?h.slice(0,i)+card+h.slice(i):h+card;
   }
@@ -134,9 +156,3 @@ document.addEventListener("click",function(e){
   var a=e.target.closest("a[data-fc]");if(a){e.preventDefault();focusCard(a.dataset.fc);return}
   var t=e.target.closest("button");if(!t)return;
   if(t.dataset.dmap){D.showMap=!D.showMap;render();return}
-  if(t.dataset.pm){D.open[t.dataset.pm]=!D.open[t.dataset.pm];render();return}
-  if(!t.dataset.ty)return;D.type=t.dataset.ty;render();
-});
-function refreshDir(){var r=$("dres");if(r)r.innerHTML=dirList();drawDirMap();drawMinis();}
-document.addEventListener("input",function(e){if(e.target.id==="dq"){D.q=e.target.value;refreshDir();}});
-document.addEventListener("change",function(e){if(e.target.id==="donly"){D.only=e.target.checked;refreshDir();}});
