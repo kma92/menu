@@ -4,7 +4,7 @@ var DM="color:var(--mut);font-size:.88rem";
 function nz(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
 function hasLoc(x){return x&&x.lat!=null&&x.lng!=null}
 
-function dirUrl(x){return "https://google.com"+x.lat+","+x.lng}
+function dirUrl(x){return /iPad|iPhone|iPod/.test(navigator.userAgent)?"maps://?daddr="+x.lat+","+x.lng:"geo:"+x.lat+","+x.lng+"?q="+x.lat+","+x.lng}
 function wazeUrl(x){return "https://waze.com"+x.lat+","+x.lng+"&navigate=yes"}
 function sysMapUrl(x){
   var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
