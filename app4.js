@@ -4,7 +4,7 @@ var DT={all:"الكل",restaurant:"مطاعم",hotel:"فنادق",pharmacy:"صي
 var DM="color:var(--mut);font-size:.88rem";
 function nz(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
 function hasLoc(x){return x&&x.lat!=null&&x.lng!=null}
-function dirUrl(x){return "https://www.google.com/maps/dir/?api=1&destination="+x.lat+","+x.lng}
+function dirUrl(x){return /iPad|iPhone|iPod/.test(navigator.userAgent)?"maps://?daddr="+x.lat+","+x.lng:"geo:"+x.lat+","+x.lng+"?q="+x.lat+","+x.lng}
 function waNum(n){var d=String(n).replace(/\D/g,"");if(d.indexOf("00")===0)d=d.slice(2);else if(d.charAt(0)==="0")d="964"+d.slice(1);return d}
 function baseTiles(onErr){
   var tl=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
