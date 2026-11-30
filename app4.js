@@ -90,13 +90,13 @@ function drawDirMap(){
   var el=$("dmap");if(!el)return;
   var n=$("dnote");
   if(typeof L==="undefined"){el.innerHTML='<p class="err" style="padding:16px">'+NOLIB+'</p>';return}
-  D.map=L.map(el).setView([33.3152,44.3661],11);
+  D.map=L.map(el).setView(new Array(33.3152,44.3661),11);
   baseTiles(function(){var m=$("dnote");if(m&&!m.dataset.te){m.dataset.te="1";m.textContent=(m.textContent?m.textContent+" ":"")+"⚠️ تعذّر تحميل صور الخريطة (قد تكون محجوبة في شبكتك). الدبابيس وروابط الاتجاهات تعمل."}}).addTo(D.map);
   var rows=dirFilter(),pts=[];
   rows.forEach(function(x){
     if(!hasLoc(x))return;
-    pts.push([x.lat,x.lng]);
-    L.marker([x.lat,x.lng]).addTo(D.map).bindPopup(
+    pts.push(new Array(x.lat,x.lng));
+    L.marker(new Array(x.lat,x.lng)).addTo(D.map).bindPopup(
       "<strong>"+esc(x.name)+"</strong><br>"+esc(x.status)+
       '<br><a href="'+dirUrl(x)+'" target="_blank" rel="noopener">🧭 جوجل</a> | '+
       '<a href="'+wazeUrl(x)+'" target="_blank" rel="noopener">🚗 ويز</a> | '+
@@ -105,7 +105,7 @@ function drawDirMap(){
     );
   });
   if(n)n.textContent=pts.length?pts.length+" من "+rows.length+" نتيجة لها موقع على الخريطة. اضغط على الدبوس لرؤية التفاصيل والاتجاهات.":"لا توجد مواقع محددة على الخريطة لهذه النتائج بعد (يحدد صاحب المشروع موقعه من لوحته).";
-  if(pts.length===1)D.map.setView(pts[0],15);else if(pts.length>1)D.map.fitBounds(pts,{padding:[30,30]});
+  if(pts.length===1)D.map.setView(pts.at(0),15);else if(pts.length>1)D.map.fitBounds(pts,{padding:new Array(30,30)});
 }
 function drawMinis(){
   D.minis.forEach(function(m){try{m.remove()}catch(e){}});D.minis=[];
@@ -113,8 +113,8 @@ function drawMinis(){
     if(!D.open[k])return;
     var el=$("pm-"+k);if(!el)return;
     if(typeof L==="undefined"){el.innerHTML='<p class="err" style="padding:12px">'+NOLIB+'</p>';return}
-    var x=D.rows.filter(function(r){return r.k===k})[0];if(!hasLoc(x))return;
-    var m=L.map(el).setView([x.lat,x.lng],16);baseTiles().addTo(m);L.marker([x.lat,x.lng]).addTo(m);D.minis.push(m);
+    var x=D.rows.find(function(r){return r.k===k});if(!hasLoc(x))return;
+    var m=L.map(el).setView(new Array(x.lat,x.lng),16);baseTiles().addTo(m);L.marker(new Array(x.lat,x.lng)).addTo(m);D.minis.push(m);
   });
 }
 
@@ -145,7 +145,7 @@ function drawRestMap(){
   if(D.rmap){try{D.rmap.remove()}catch(e){}D.rmap=null}
   var el=$("rmap");if(!el||!hasLoc(C.rest))return;
   if(typeof L==="undefined"){el.innerHTML='<p class="err" style="padding:12px">'+NOLIB+'</p>';return}
-  D.rmap=L.map(el).setView([C.rest.lat,C.rest.lng],16);baseTiles().addTo(D.rmap);L.marker([C.rest.lat,C.rest.lng]).addTo(D.rmap);
+  D.rmap=L.map(el).setView(new Array(C.rest.lat,C.rest.lng),16);baseTiles().addTo(D.rmap);L.marker(new Array(C.rest.lat,C.rest.lng)).addTo(D.rmap);
 }
 
 var _render4=render;
@@ -155,5 +155,3 @@ document.addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;
   if(t.dataset.dmap){D.showMap=!D.showMap;render();return}
   if(t.dataset.pm){D.open[t.dataset.pm]=!D.open[t.dataset.pm];render();return}
-  if(!t.dataset.ty)return;D.type=t.dataset.ty;render();
-});
